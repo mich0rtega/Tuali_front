@@ -16,7 +16,8 @@ import {
   Truck,
   AlertTriangle,
   LogOut,
-  RefreshCw
+  RefreshCw,
+  MapPin
 } from 'lucide-react';
 
 interface IncidentsScreenProps {
@@ -35,7 +36,7 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
   } = useAppStore();
 
   const [description, setDescription] = useState('');
-  const [type, setType] = useState<'traffic' | 'accident' | 'roadblock' | 'vehicle_issue' | 'other'>('traffic');
+  const [type, setType] = useState<'traffic' | 'accident' | 'roadblock' | 'vehicle_issue' | 'dev_refusal' | 'other'>('traffic');
   const [severity, setSeverity] = useState<'low' | 'medium' | 'high'>('medium');
   const [storeId, setStoreId] = useState<string>('');
 
@@ -76,6 +77,7 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
     if (type === 'accident') mappedType = 'Producto Dañado';
     if (type === 'roadblock') mappedType = 'Rechazo de Sustitución';
     if (type === 'vehicle_issue') mappedType = 'Devolución';
+    if (type === 'dev_refusal') mappedType = 'Devolución';
 
     const comment = `[${type}] [severity: ${severity}] ${description.trim()}`;
 
@@ -262,11 +264,12 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
                       value={type}
                       onChange={(e: any) => setType(e.target.value)}
                     >
-                      <option value="traffic">🚘 Tránsito Atascado (Embotellamiento)</option>
-                      <option value="roadblock">⛔ Calle Cerrada / Obra Municipal</option>
-                      <option value="accident">💥 Accidente de Tránsito</option>
-                      <option value="vehicle_issue">🔧 Desperfecto Mecánico (Camión)</option>
-                      <option value="other">❓ Situación Inusual</option>
+                      <option value="traffic">Tránsito Atascado (Embotellamiento)</option>
+                      <option value="roadblock">Calle Cerrada / Obra Municipal</option>
+                      <option value="accident">Accidente de Tránsito</option>
+                      <option value="vehicle_issue">Desperfecto Mecánico (Camión)</option>
+                      <option value="dev_refusal">Devolución (Sustitución rechazada)</option>
+                      <option value="other">Situación Inusual</option>
                     </select>
                   </div>
 
@@ -417,7 +420,9 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
                       </div>
                       <div className="bg-slate-50 p-2.5 rounded-xl">
                         <p className="text-slate-400 font-bold text-[9px] uppercase">Estatus de vialidad</p>
-                        <p className="font-extrabold text-slate-700 mt-0.5">Flujo Libre 🟢</p>
+                        <p className="font-extrabold text-slate-700 mt-0.5 flex items-center gap-1">
+                          Flujo Libre <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -457,7 +462,8 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
                                 {inc.type === 'traffic' ? 'Embotellamiento Vial' :
                                  inc.type === 'accident' ? 'Accidente reportado' :
                                  inc.type === 'roadblock' ? 'Obra / Desvío calle' :
-                                 inc.type === 'vehicle_issue' ? 'Desperfecto Mecánico' : 'Incidencia operativa'}
+                                 inc.type === 'vehicle_issue' ? 'Desperfecto Mecánico' :
+                                 inc.type === 'dev_refusal' ? 'Devolución (Sust. rechazada)' : 'Incidencia operativa'}
                               </span>
                               <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
                                 inc.status === 'resolved' ? 'bg-green-150 text-green-800' : 'bg-[#723926]/10 text-[#723926]'
@@ -471,8 +477,8 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
                             </p>
                             
                             {inc.storeId && (
-                              <p className="text-[10px] text-[#723926] mt-1.5 font-semibold">
-                                📍 Ubicación: {routeStops.find(s => String(s.id) === inc.storeId)?.clientName}
+                              <p className="text-[10px] text-[#723926] mt-1.5 font-semibold flex items-center gap-1">
+                                <MapPin size={11} className="text-[#723926]" /> Ubicación: {routeStops.find(s => String(s.id) === inc.storeId)?.clientName}
                               </p>
                             )}
 

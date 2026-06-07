@@ -10,6 +10,7 @@ import {
   ScrollView,
   StatusBar,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
@@ -21,8 +22,10 @@ export const LoginScreen: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [employeeIdError, setEmployeeIdError] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     let isValid = true;
     if (!employeeId.trim()) {
       setEmployeeIdError('El ID de Empleado es obligatorio.');
@@ -37,7 +40,13 @@ export const LoginScreen: React.FC = () => {
       setPasswordError('');
     }
     if (isValid) {
-      login(employeeId, 'Carlos Mendoza');
+      setLoginError('');
+      setIsSubmitting(true);
+      const result = await login(employeeId, password);
+      setIsSubmitting(false);
+      if (!result.ok) {
+        setLoginError(result.error || 'No se pudo iniciar sesión.');
+      }
     }
   };
 
@@ -62,12 +71,19 @@ export const LoginScreen: React.FC = () => {
           </View>
 
           <View style={styles.logoDivider} />
-          <Text style={styles.logoSubText}>Repartidor Inteligente</Text>
+          <Text style={styles.logoSubText}>Gestión de Reparto</Text>
         </View>
 
         {/* Form */}
         <View style={styles.formContainer}>
           <Text style={styles.formTitle}>Ingresa a tu cuenta</Text>
+
+          {loginError ? (
+            <View style={[styles.errorRow, { marginBottom: 16, justifyContent: 'center' }]}>
+              <Ionicons name="alert-circle-outline" size={14} color="#E71832" />
+              <Text style={styles.errorText}>{loginError}</Text>
+            </View>
+          ) : null}
 
           <View style={styles.inputWrapper}>
             <Text style={styles.inputLabel}>ID de Empleado</Text>
@@ -129,14 +145,19 @@ export const LoginScreen: React.FC = () => {
           </View>
 
           <TouchableOpacity
-            style={styles.loginButton}
+            style={[styles.loginButton, isSubmitting && { opacity: 0.7 }]}
             onPress={handleLogin}
             activeOpacity={0.88}
+            disabled={isSubmitting}
             accessibilityRole="button"
             accessibilityLabel="Iniciar Sesión"
           >
-            <Ionicons name="log-in-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
-            <Text style={styles.loginButtonText}>Iniciar Sesión</Text>
+            {isSubmitting ? (
+              <ActivityIndicator color="#FFFFFF" style={{ marginRight: 8 }} />
+            ) : (
+              <Ionicons name="log-in-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
+            )}
+            <Text style={styles.loginButtonText}>{isSubmitting ? 'Ingresando…' : 'Iniciar Sesión'}</Text>
           </TouchableOpacity>
         </View>
 

@@ -27,8 +27,21 @@ import {
   Factory,
   LogOut,
   Compass,
-  LayoutDashboard
+  LayoutDashboard,
+  Key,
+  ArrowRight,
+  Bell,
+  X,
+  Check
 } from 'lucide-react';
+
+const stopCoords: Record<number, { x: number; y: number }> = {
+  1: { x: 18, y: 72 },
+  2: { x: 38, y: 52 },
+  3: { x: 52, y: 32 },
+  4: { x: 68, y: 64 },
+  5: { x: 82, y: 45 },
+};
 
 interface DashboardScreenProps {
   navigation: any;
@@ -44,6 +57,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
   } = useAppStore();
 
   const [syncNotif, setSyncNotif] = useState<string | null>(null);
+  const [notifVisible, setNotifVisible] = useState(false);
+
+  const notifications = [
+    { id: 'n1', type: 'success' as const, title: 'Camión verificado', desc: 'AC-4829 cargado y listo para salida.', time: 'Hace 5 min' },
+    { id: 'n2', type: 'warning' as const, title: 'Desvío de ruta sugerido', desc: 'Tráfico en Av. Morones — ruta alternativa activa.', time: 'Hace 12 min' },
+    { id: 'n3', type: 'danger' as const, title: 'Stock crítico: Fanta 500ml', desc: 'Quedan 15 unidades. Solicitar reabasto.', time: 'Hace 20 min' },
+  ];
 
   // Dynamically load Tailwind CSS CDN for styling on the web
   useEffect(() => {
@@ -62,37 +82,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
   const totalStoresCount = routeStops.length;
   const completedStoresCount = routeStops.filter((s) => s.status === 'Entregado').length;
 
-  // Calculate dynamic sales/revenue based on order data
-  // Since we don't have detailed prices in RN store, we map simulated prices:
-  // Refrescos = $18, Agua = $12, Snacks = $16, Default = $15
-  const getProductSimulatedPrice = (category: string) => {
-    if (category === 'Refrescos') return 18;
-    if (category === 'Agua') return 12;
-    if (category === 'Snacks') return 16;
-    return 15;
-  };
-
-  // Fulfilled sales (delivered stops * products * simulated price)
-  const salesFulfilled = routeStops
-    .filter((s) => s.status === 'Entregado')
-    .reduce((acc, stop) => acc + (stop.productCount * 18 * 15), 0) + 12450;
-
-  // Sales saved via applied substitutions
   const salesSavedBySubstitution = substitutions
     .filter((s) => s.status === 'applied')
     .length * 540;
 
-  // Sales lost/pending due to unresolved substitutions
-  const salesLost = substitutions
-    .filter((s) => s.status === 'pending')
-    .length * 480;
-
-  // Calculate truck storage capacity utilization
   const totalLoaded = inventory.reduce((acc, item) => acc + Math.round(item.stockMinimo * 1.8), 0);
   const totalRemaining = inventory.reduce((acc, item) => acc + item.stockActual, 0);
   const utilizationPercent = totalLoaded > 0 ? Math.min(100, Math.round(((totalLoaded - totalRemaining) / totalLoaded) * 100)) : 0;
 
-  // Critical stock items (stockActual is less than stockMinimo)
   const criticalItems = inventory.filter((item) => item.stockActual < item.stockMinimo);
 
   // 2. Prepare charts data
@@ -105,10 +102,10 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
   }));
 
   // Data for Chart 2: Smart substitution performance breakdown
+  const subsAceptadas = substitutions.filter((s) => s.status === 'applied').length;
   const substitutionChartData = [
-    { name: 'Entregado Fiel', value: salesFulfilled, color: '#10b981' },
-    { name: 'Ventas Salvadas (Sustitución)', value: salesSavedBySubstitution, color: '#723926' },
-    { name: 'Pérdidas Evitadas (Faltas)', value: salesLost, color: '#E71832' }
+    { name: 'Sustituciones Aceptadas', value: subsAceptadas, color: '#10b981' },
+    { name: 'Sustituciones Pendientes', value: Math.max(0, substitutions.length - subsAceptadas), color: '#E71832' }
   ];
 
   const handleLogout = () => {
@@ -116,7 +113,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
   };
 
   const handleResetDemo = () => {
-    // Standard reload clears Zustand memory store back to default values
     window.location.reload();
   };
 
@@ -146,6 +142,58 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
 
         {/* Utility operators buttons */}
         <div className="flex items-center gap-2">
+          {/* Notifications dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              id="web-notif-btn"
+              onClick={() => setNotifVisible(!notifVisible)}
+              className="p-2 border border-slate-200 hover:bg-slate-50 rounded-xl cursor-pointer text-slate-500 relative transition-colors duration-200"
+            >
+              <Bell size={15} />
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-amber-500 rounded-full" />
+            </button>
+            {notifVisible && (
+              <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-100 rounded-2xl shadow-xl z-50 p-4 space-y-3">
+                <div className="flex justify-between items-center pb-2 border-b border-gray-50">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Notificaciones</h4>
+                  <button type="button" onClick={() => setNotifVisible(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer border-0 bg-transparent p-0">
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {notifications.map((n) => {
+                    const typeColors = {
+                      success: 'border-emerald-500 text-emerald-600 bg-emerald-50/50',
+                      warning: 'border-amber-500 text-amber-600 bg-amber-50/50',
+                      danger: 'border-rose-500 text-rose-600 bg-rose-50/50',
+                    };
+                    return (
+                      <div
+                        key={n.id}
+                        onClick={() => {
+                          setNotifVisible(false);
+                          if (n.id === 'n1' || n.id === 'n3') {
+                            navigation.navigate('Inventario');
+                          } else if (n.id === 'n2') {
+                            navigation.navigate('Ruta');
+                          }
+                        }}
+                        className={`flex items-start gap-2.5 p-2.5 border-l-2 rounded-r-xl border border-y-slate-100 border-r-slate-100 hover:bg-slate-50 transition-colors cursor-pointer text-left ${typeColors[n.type]}`}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-slate-800 leading-tight">{n.title}</p>
+                          <p className="text-[10px] text-slate-500 mt-1 leading-snug">{n.desc}</p>
+                          <span className="text-[9px] text-slate-400 block mt-1.5 font-medium">{n.time}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Reset button to default demo state */}
           <button
             type="button"
@@ -238,12 +286,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                 <h2 className="text-lg md:text-xl font-extrabold tracking-tight text-slate-950 truncate">
                   {user.name || 'Carlos Mendoza'}
                 </h2>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-slate-500">
-                  <span className="flex items-center gap-1">📍 Sector: <strong className="text-slate-700 font-semibold">{user.route || 'MTY-Norte'}</strong></span>
-                  <span className="hidden sm:inline text-slate-300">•</span>
-                  <span className="flex items-center gap-1">🚛 Placas/No: <strong className="text-slate-700 font-semibold">{user.truckNumber || 'AC-4829'}</strong></span>
-                  <span className="hidden sm:inline text-slate-300">•</span>
-                  <span className="flex items-center gap-1">🔑 ID Repartidor: <strong className="text-slate-700 font-semibold">{user.employeeId || 'ARC-38920'}</strong></span>
+                <div className="flex flex-wrap gap-x-3 gap-y-2 mt-1.5 text-xs text-slate-500">
+                  <span className="flex items-center gap-1"><MapPin size={13} className="text-slate-400" /> Sector: <strong className="text-slate-700 font-semibold">{user.route || 'MTY-Norte'}</strong></span>
+                  <span className="hidden sm:inline text-slate-350">•</span>
+                  <span className="flex items-center gap-1"><Truck size={13} className="text-slate-400" /> Placas/No: <strong className="text-slate-700 font-semibold">{user.truckNumber || 'AC-4829'}</strong></span>
+                  <span className="hidden sm:inline text-slate-350">•</span>
+                  <span className="flex items-center gap-1"><Key size={13} className="text-slate-400" /> ID Repartidor: <strong className="text-slate-700 font-semibold">{user.employeeId || 'ARC-12345'}</strong></span>
                 </div>
               </div>
             </div>
@@ -253,6 +301,127 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
               <div className="text-xs text-left">
                 <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">JORNADA</p>
                 <p className="font-extrabold text-slate-900">En Curso</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Map Shortcut Banner */}
+          <div className="bg-white border border-gray-100 p-5 md:p-6 rounded-3xl shadow-sm text-left relative overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="absolute top-0 right-0 w-80 h-80 bg-red-50/20 rounded-full translate-x-24 -translate-y-24 blur-3xl pointer-events-none" />
+            <div className="flex flex-col justify-between h-full space-y-4 relative z-10">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-[#E71832] tracking-wider bg-red-50 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
+                  Tránsito y Entrega de Ruta
+                </span>
+                <h3 className="text-lg md:text-xl font-extrabold text-slate-900 leading-tight">Mapa de Ruta Activo</h3>
+                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                  Visualización en tiempo real del progreso de reparto y sugerencias de desvío por tráfico.
+                </p>
+                <div className="mt-3 space-y-2 text-xs text-slate-600">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>Entregado: <strong className="text-slate-800 font-semibold">{completedStoresCount}</strong> de {totalStoresCount} paradas</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 bg-[#E71832] rounded-full animate-pulse" />
+                    <span>Siguiente cliente en camino</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigation.navigate('Ruta')}
+                className="w-fit px-5 py-2.5 bg-[#E71832] hover:bg-red-750 text-white font-extrabold text-xs rounded-xl shadow-md transition-all active:scale-95 cursor-pointer flex items-center gap-2 border-0"
+              >
+                Ver Mapa de Ruta
+                <ArrowRight size={14} />
+              </button>
+            </div>
+
+            {/* Embedded Route Map SVG Preview */}
+            <div className="relative w-full h-[180px] bg-slate-900/5 border border-slate-100 rounded-2xl flex items-center justify-center p-2 overflow-hidden shadow-inner">
+              <svg className="w-full h-full absolute inset-0 text-slate-350" viewBox="0 0 100 100" preserveAspectRatio="none">
+                {routeStops.slice(0, -1).map((store, idx) => {
+                  const nextStore = routeStops[idx + 1];
+                  const coords = stopCoords[store.id] || { x: 50, y: 50 };
+                  const nextCoords = stopCoords[nextStore.id] || { x: 50, y: 50 };
+                  let strokeColor = "#cbd5e1";
+                  let isDashed = false;
+
+                  if (store.status === 'Entregado' && nextStore.status === 'Entregado') {
+                    strokeColor = "#10b981";
+                  } else if (store.status === 'Entregado' && nextStore.status === 'En camino') {
+                    strokeColor = "#E71832";
+                    isDashed = true;
+                  } else if (nextStore.status === 'En camino') {
+                    strokeColor = "#E71832";
+                    isDashed = true;
+                  }
+
+                  return (
+                    <g key={`road-${idx}`}>
+                      <line
+                        x1={coords.x}
+                        y1={coords.y}
+                        x2={nextCoords.x}
+                        y2={nextCoords.y}
+                        stroke="#e2e8f0"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1={coords.x}
+                        y1={coords.y}
+                        x2={nextCoords.x}
+                        y2={nextCoords.y}
+                        stroke={strokeColor}
+                        strokeWidth="1"
+                        strokeDasharray={isDashed ? "2 2" : "none"}
+                        strokeLinecap="round"
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {routeStops.map((store, idx) => {
+                const coords = stopCoords[store.id] || { x: 50, y: 50 };
+                const completed = store.status === 'Entregado';
+                const current = store.status === 'En camino';
+                const urgent = store.status === 'Urgente';
+
+                let markerColor = "bg-slate-400 border-slate-300 text-white";
+                if (completed) markerColor = "bg-emerald-500 border-emerald-400 text-white";
+                if (current) markerColor = "bg-[#E71832] border-white text-white animate-bounce";
+                if (urgent) markerColor = "bg-amber-500 border-white text-white animate-pulse";
+
+                return (
+                  <div
+                    key={store.id}
+                    style={{
+                      left: `${coords.x}%`,
+                      top: `${coords.y}%`,
+                      transform: 'translate(-50%, -50%)',
+                    }}
+                    className="absolute pointer-events-none"
+                  >
+                    <div className={`w-5 h-5 rounded-full border-2 ${markerColor} flex items-center justify-center text-[8px] font-bold shadow-sm`}>
+                      {completed ? <Check size={8} className="stroke-[3]" /> : (idx + 1)}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Truck Indicator */}
+              <div
+                style={{
+                  left: `27%`,
+                  top: `63%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                className="absolute w-4 h-4 bg-[#E71832] border border-white rounded-full flex items-center justify-center shadow-md shadow-red-500/20"
+              >
+                <Compass size={10} className="text-white transform rotate-45" />
               </div>
             </div>
           </div>
@@ -290,7 +459,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                   <TrendingUp size={18} />
                 </span>
                 <span className="text-[10px] bg-[#E71832]/10 text-[#E71832] px-2 py-0.5 rounded-full font-bold">
-                  IA Activa
+                  Modelo Activo
                 </span>
               </div>
               <div className="mt-4">
@@ -343,8 +512,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                 </h3>
                 <p className="text-[10px] text-amber-700 font-semibold mt-2 truncate">
                   {criticalItems.length > 0
-                    ? `Urgente reponer: ${criticalItems.slice(0, 2).map((p) => p.name.split(' ')[0]).join(', ')}`
-                    : 'Stock libre de fallas'}
+                    ? `Reponer: ${criticalItems.slice(0, 2).map((p) => p.name.split(' ')[0]).join(', ')}`
+                    : 'Stock óptimo'}
                 </p>
               </div>
             </div>
@@ -357,11 +526,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Carga Inicial Vs. Stock Actual</span>
-                  <h4 className="text-base font-bold text-slate-800 mt-0.5">Inventario en Camión de Reparto</h4>
+                  <h4 className="text-base font-bold text-slate-800 mt-0.5">Inventario Crítico y Control de Stock</h4>
                 </div>
                 <span className="text-xs bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 text-slate-600">
                   <Layers size={13} />
-                  Lista de SKU
+                  SKU Críticos
                 </span>
               </div>
 
@@ -378,7 +547,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                     />
                     <Bar dataKey="Cargado" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={16} />
                     <Bar dataKey="Disponible" fill="#E71832" radius={[4, 4, 0, 0]} barSize={16}>
-                      {inventoryChartData.map((entry, index) => (
+                      {inventoryChartData.map((entry: any, index: number) => (
                         <Cell
                           key={`cell-${index}`}
                           fill={entry.severity === 'depleted' ? '#f43f5e' : entry.severity === 'critical' ? '#f59e0b' : '#E71832'}
@@ -392,13 +561,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
               {/* Table index footer for chart */}
               <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[10px] sm:text-[11px] border-t border-slate-100 pt-3">
                 <span className="flex items-center gap-1.5 text-slate-500">
-                  <span className="w-3 h-1.5 rounded bg-slate-300 inline-block" /> Carga Inicial
+                  <span className="w-3 h-1.5 rounded bg-slate-300 inline-block" /> Carga Mínima (Referencia)
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-500">
                   <span className="w-3 h-1.5 rounded bg-[#E71832] inline-block" /> Abastecido (Óptimo)
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-500">
-                  <span className="w-3 h-1.5 rounded bg-amber-500 inline-block" /> Bajo Stock (Crítico)
+                  <span className="w-3 h-1.5 rounded bg-amber-500 inline-block" /> Bajo Stock / Alerta
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-500">
                   <span className="w-3 h-1.5 rounded bg-rose-500 inline-block" /> Agotado (Faltante)
@@ -409,9 +578,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
             {/* Chart 2: Revenue saved breakdown (col-span-4) */}
             <div className="lg:col-span-4 bg-white border border-gray-100 rounded-3xl p-5 md:p-6 shadow-sm text-left flex flex-col justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Mitigación de Pérdidas</span>
-                <h4 className="text-base font-bold text-slate-900 mt-0.5">Retención de Ingresos</h4>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">Impacto de la pre-sustitución sobre quejas de producto agotado.</p>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Mitigación de Quiebres</span>
+                <h4 className="text-base font-bold text-slate-900 mt-0.5">Efectividad del Modelo</h4>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">Impacto de la pre-sustitución sobre las ventas totales de la ruta.</p>
               </div>
 
               <div className="w-full h-[180px] flex items-center justify-center my-4">
@@ -431,7 +600,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value) => [`$${value} MXN`, 'Impacto']}
+                      formatter={(value) => [`${value} sugerencias`, 'Impacto']}
                       contentStyle={{ backgroundColor: '#0f172a', borderRadius: '12px', color: '#fff', fontSize: '11px', border: 'none' }}
                     />
                   </PieChart>
@@ -445,7 +614,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                       <span className="w-2.5 h-2.5 rounded-full inline-block shrink-0" style={{ backgroundColor: item.color }} />
                       <span className="text-slate-600 font-medium truncate">{item.name}</span>
                     </div>
-                    <span className="font-extrabold text-slate-800 shrink-0">${item.value.toLocaleString('es-MX')}</span>
+                    <span className="font-extrabold text-slate-800 shrink-0">
+                      {`${item.value} sugerencias`}
+                    </span>
                   </div>
                 ))}
               </div>

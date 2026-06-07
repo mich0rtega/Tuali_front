@@ -13,21 +13,21 @@ export const SubstitutionsScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Sustituciones Inteligentes" />
+      <AppHeader title="Sugerencias de Sustitución" />
 
-      {/* Banner IA al tope */}
+      {/* Banner de Análisis al tope */}
       <View style={styles.aiBanner}>
         <View style={styles.robotContainer}>
-          <Ionicons name="hardware-chip-outline" size={24} color="#FFFFFF" />
+          <Ionicons name="bar-chart-outline" size={24} color="#FFFFFF" />
         </View>
         <View style={styles.aiBannerTextContainer}>
-          <Text style={styles.aiBannerTitle}>Asistente de IA Tuali</Text>
+          <Text style={styles.aiBannerTitle}>Asistente de Sustitución Tuali</Text>
           <Text style={styles.aiBannerDesc}>
             {pendingCount > 0
-              ? `La IA detectó ${pendingCount} sustituci${
-                  pendingCount === 1 ? 'ón necesaria' : 'ones necesarias'
+              ? `El análisis de stock detectó ${pendingCount} sustituci${
+                  pendingCount === 1 ? 'ón recomendada' : 'ones recomendadas'
                 } por falta de stock.`
-              : 'No hay sustituciones pendientes. ¡Todo el inventario está al día!'}
+              : 'No hay sustituciones recomendadas. ¡Todo el inventario está al día!'}
           </Text>
         </View>
       </View>
@@ -36,7 +36,7 @@ export const SubstitutionsScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scrollList} showsVerticalScrollIndicator={false}>
         {substitutions.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Ionicons name="hardware-chip-outline" size={50} color="#D4D4D4" />
+            <Ionicons name="bar-chart-outline" size={50} color="#D4D4D4" />
             <Text style={styles.emptyText}>No hay registros de sustituciones</Text>
           </View>
         ) : (

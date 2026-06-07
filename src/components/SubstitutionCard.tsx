@@ -20,6 +20,12 @@ export const SubstitutionCard: React.FC<SubstitutionCardProps> = ({
 
   const [selectedAltId, setSelectedAltId] = useState<string>(bestOptionId || '');
 
+  const selectedAlt = substitution.alternatives.find(a => a.id === selectedAltId) || sortedAlternatives[0];
+
+  const persuasiveMsg = selectedAlt 
+    ? `¡Hola! En tu pedido #${substitution.orderNumber} no tenemos disponible: "${substitution.missingProduct}". Te sugerimos cambiarlo por: "${selectedAlt.name}". Esta opción tiene un ${selectedAlt.score}% de afinidad porque tu tiendita ha vendido mucho este tipo de productos anteriormente y es un favorito de tus clientes. ¿Aceptas la propuesta?`
+    : '';
+
   const getScoreColor = (score: number): string => {
     if (score > 85) return '#1DB954'; // Verde
     if (score >= 70) return '#F5A623'; // Amarillo
@@ -55,7 +61,7 @@ export const SubstitutionCard: React.FC<SubstitutionCardProps> = ({
 
       {/* Alternatives Title */}
       <View style={styles.alternativesSection}>
-        <Text style={styles.sectionTitle}>Sugerencias de la IA para Sustituir:</Text>
+        <Text style={styles.sectionTitle}>Sugerencias del Modelo para Sustituir:</Text>
 
         {substitution.alternatives.map((alt) => {
           const isSelected = selectedAltId === alt.id;
@@ -75,7 +81,7 @@ export const SubstitutionCard: React.FC<SubstitutionCardProps> = ({
               activeOpacity={0.7}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
-              accessibilityLabel={`Alternativa ${alt.name}, puntuación IA del ${alt.score}%`}
+              accessibilityLabel={`Alternativa ${alt.name}, puntuación del modelo del ${alt.score}%`}
             >
               <View style={styles.radioContainer}>
                 <Ionicons
@@ -87,7 +93,7 @@ export const SubstitutionCard: React.FC<SubstitutionCardProps> = ({
                   <Text style={styles.altName}>{alt.name}</Text>
                   <View style={styles.altBadges}>
                     <Text style={[styles.altScore, { color: scoreColor }]}>
-                      IA: {alt.score}% coincidencia
+                      Afinidad: {alt.score}%
                     </Text>
                     {isBest && (
                       <View style={styles.bestBadge}>
@@ -101,6 +107,20 @@ export const SubstitutionCard: React.FC<SubstitutionCardProps> = ({
           );
         })}
       </View>
+
+      {/* Vista Previa de Notificación Persuasiva */}
+      {!isApplied && selectedAlt && (
+        <View style={styles.previewContainer}>
+          <Text style={styles.previewLabel}>Vista Previa de Notificación (WhatsApp/SMS):</Text>
+          <View style={styles.chatBubble}>
+            <Text style={styles.chatBubbleText}>{persuasiveMsg}</Text>
+            <View style={styles.chatBubbleMeta}>
+              <Ionicons name="logo-whatsapp" size={12} color="#25D366" style={{ marginRight: 4 }} />
+              <Text style={styles.chatBubbleTime}>Tuali Analyst · Vista Previa</Text>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* Actions */}
       {isApplied ? (
@@ -325,5 +345,43 @@ const styles = StyleSheet.create({
     color: '#1DB954',
     fontWeight: 'bold',
     fontSize: 14,
+  },
+  previewContainer: {
+    backgroundColor: '#F9FBF9',
+    borderColor: '#E2E8F0',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 12,
+  },
+  previewLabel: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#723926',
+    marginBottom: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  chatBubble: {
+    backgroundColor: '#DCF8C6',
+    borderRadius: 8,
+    padding: 8,
+    borderWidth: 0.5,
+    borderColor: '#C7E5AE',
+  },
+  chatBubbleText: {
+    fontSize: 11,
+    color: '#333333',
+    lineHeight: 15,
+  },
+  chatBubbleMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginTop: 4,
+  },
+  chatBubbleTime: {
+    fontSize: 9,
+    color: '#666666',
   },
 });

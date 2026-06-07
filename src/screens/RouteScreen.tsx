@@ -36,6 +36,23 @@ interface EnrichedRouteStop extends RouteStop {
   }>;
 }
 
+const getProductIcon = (imageKey: string) => {
+  switch (imageKey) {
+    case 'coke':
+      return <Ionicons name="wine-outline" size={18} color="#E71832" />;
+    case 'sprite':
+      return <Ionicons name="ellipse-outline" size={14} color="#10b981" />;
+    case 'water':
+      return <Ionicons name="water-outline" size={18} color="#3b82f6" />;
+    case 'fanta':
+      return <Ionicons name="ellipse" size={14} color="#f97316" />;
+    case 'grape':
+      return <Ionicons name="ellipse" size={14} color="#a855f7" />;
+    default:
+      return <Ionicons name="cube-outline" size={18} color="#64748b" />;
+  }
+};
+
 export const RouteScreen: React.FC = () => {
   const {
     user,
@@ -102,9 +119,9 @@ export const RouteScreen: React.FC = () => {
         totalAmount: 2450,
         eta: '08:30 AM',
         orderItems: [
-          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: '🥤', quantityOrdered: 50, status: 'fulfilled' },
-          { productId: 'PRD-104', name: 'Sprite Limón 500ml', brand: 'Sprite', category: 'Refrescos', image: '🟢', quantityOrdered: 20, status: 'fulfilled' },
-          { productId: 'PRD-201', name: 'Ciel Purificada 1L', brand: 'Ciel', category: 'Agua', image: '💧', quantityOrdered: 30, status: 'fulfilled' }
+          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: 'coke', quantityOrdered: 50, status: 'fulfilled' },
+          { productId: 'PRD-104', name: 'Sprite Limón 500ml', brand: 'Sprite', category: 'Refrescos', image: 'sprite', quantityOrdered: 20, status: 'fulfilled' },
+          { productId: 'PRD-201', name: 'Ciel Purificada 1L', brand: 'Ciel', category: 'Agua', image: 'water', quantityOrdered: 30, status: 'fulfilled' }
         ]
       },
       2: {
@@ -115,9 +132,9 @@ export const RouteScreen: React.FC = () => {
         totalAmount: 3540,
         eta: '09:45 AM',
         orderItems: [
-          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: '🥤', quantityOrdered: 80, status: 'fulfilled' },
-          { productId: 'SUB-001', name: 'Coca-Cola Light 600ml', brand: 'Coca-Cola', category: 'Refrescos', image: '🥤', quantityOrdered: 30, status: 'pending', subId: 'SUB-001' },
-          { productId: 'PRD-103', name: 'Fanta Naranja 500ml', brand: 'Fanta', category: 'Refrescos', image: '🟠', quantityOrdered: 10, status: 'fulfilled' }
+          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: 'coke', quantityOrdered: 80, status: 'fulfilled' },
+          { productId: 'SUB-001', name: 'Coca-Cola Light 600ml', brand: 'Coca-Cola', category: 'Refrescos', image: 'coke', quantityOrdered: 30, status: 'pending', subId: 'SUB-001' },
+          { productId: 'PRD-103', name: 'Fanta Naranja 500ml', brand: 'Fanta', category: 'Refrescos', image: 'fanta', quantityOrdered: 10, status: 'fulfilled' }
         ]
       },
       3: {
@@ -128,9 +145,9 @@ export const RouteScreen: React.FC = () => {
         totalAmount: 1890,
         eta: '11:15 AM',
         orderItems: [
-          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: '🥤', quantityOrdered: 30, status: 'pending' },
-          { productId: 'SUB-002', name: 'Fanta Uva 600ml', brand: 'Fanta', category: 'Refrescos', image: '🍇', quantityOrdered: 15, status: 'pending', subId: 'SUB-002' },
-          { productId: 'PRD-201', name: 'Ciel Purificada 1L', brand: 'Ciel', category: 'Agua', image: '💧', quantityOrdered: 20, status: 'pending' }
+          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: 'coke', quantityOrdered: 30, status: 'pending' },
+          { productId: 'SUB-002', name: 'Fanta Uva 600ml', brand: 'Fanta', category: 'Refrescos', image: 'grape', quantityOrdered: 15, status: 'pending', subId: 'SUB-002' },
+          { productId: 'PRD-201', name: 'Ciel Purificada 1L', brand: 'Ciel', category: 'Agua', image: 'water', quantityOrdered: 20, status: 'pending' }
         ]
       },
       4: {
@@ -141,9 +158,9 @@ export const RouteScreen: React.FC = () => {
         totalAmount: 8900,
         eta: '12:30 PM',
         orderItems: [
-          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: '🥤', quantityOrdered: 120, status: 'pending' },
-          { productId: 'PRD-102', name: 'Coca-Cola Sin Azúcar 600ml', brand: 'Coca-Cola', category: 'Refrescos', image: '🥤', quantityOrdered: 60, status: 'pending' },
-          { productId: 'PRD-104', name: 'Sprite Limón 500ml', brand: 'Sprite', category: 'Refrescos', image: '🟢', quantityOrdered: 40, status: 'pending' }
+          { productId: 'PRD-101', name: 'Coca-Cola Original 500ml', brand: 'Coca-Cola', category: 'Refrescos', image: 'coke', quantityOrdered: 120, status: 'pending' },
+          { productId: 'PRD-102', name: 'Coca-Cola Sin Azúcar 600ml', brand: 'Coca-Cola', category: 'Refrescos', image: 'coke', quantityOrdered: 60, status: 'pending' },
+          { productId: 'PRD-104', name: 'Sprite Limón 500ml', brand: 'Sprite', category: 'Refrescos', image: 'sprite', quantityOrdered: 40, status: 'pending' }
         ]
       },
       5: {
@@ -154,8 +171,8 @@ export const RouteScreen: React.FC = () => {
         totalAmount: 1200,
         eta: '01:45 PM',
         orderItems: [
-          { productId: 'PRD-103', name: 'Fanta Naranja 500ml', brand: 'Fanta', category: 'Refrescos', image: '🟠', quantityOrdered: 20, status: 'pending' },
-          { productId: 'PRD-201', name: 'Ciel Purificada 1L', brand: 'Ciel', category: 'Agua', image: '💧', quantityOrdered: 15, status: 'pending' }
+          { productId: 'PRD-103', name: 'Fanta Naranja 500ml', brand: 'Fanta', category: 'Refrescos', image: 'fanta', quantityOrdered: 20, status: 'pending' },
+          { productId: 'PRD-201', name: 'Ciel Purificada 1L', brand: 'Ciel', category: 'Agua', image: 'water', quantityOrdered: 15, status: 'pending' }
         ]
       }
     };
@@ -272,17 +289,7 @@ export const RouteScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Simulation Banner */}
-        <View style={styles.simulatorBanner}>
-          <Ionicons name="phone-portrait-outline" size={24} color="#B45309" style={{ marginTop: 2 }} />
-          <View style={styles.simulatorBannerText}>
-            <Text style={styles.simulatorBannerTag}>Simulador Innovador Arca Continental</Text>
-            <Text style={styles.simulatorBannerTitle}>Alerta Proactiva Tuali ante Faltantes</Text>
-            <Text style={styles.simulatorBannerDesc}>
-              Evita fricciones por stock agotado en camión. Envía la alerta proactiva y simula la decisión de compra de tu cliente basada en estadísticas del sector.
-            </Text>
-          </View>
-        </View>
+
 
         {/* Interactive Map */}
         <Text style={styles.sectionTitle}>Mapa e Interactivo de Ruta</Text>
@@ -585,7 +592,9 @@ export const RouteScreen: React.FC = () => {
                 return (
                   <View key={item.productId} style={styles.orderItemRow}>
                     <View style={styles.orderItemMain}>
-                      <Text style={styles.orderItemImage}>{item.image}</Text>
+                      <View style={styles.orderItemIconContainer}>
+                        {getProductIcon(item.image)}
+                      </View>
                       <View style={styles.orderItemDetails}>
                         <View style={styles.orderItemNameRow}>
                           <Text style={styles.orderItemName}>{item.name}</Text>
@@ -709,7 +718,7 @@ export const RouteScreen: React.FC = () => {
                   </View>
 
                   <Text style={styles.phoneSubReason}>
-                    💡 <Text style={{ fontWeight: 'bold' }}>¿Por qué?</Text> Historial de afinidad de compra de Arca Continental. Aceptado por el 94% de tus clientes vecinos.
+                    <Ionicons name="bulb-outline" size={14} color="#F5A623" /> <Text style={{ fontWeight: 'bold' }}>¿Por qué?</Text> Historial de afinidad de compra de Arca Continental. Aceptado por el 94% de tus clientes vecinos.
                   </Text>
                 </View>
 
@@ -1533,6 +1542,14 @@ const styles = StyleSheet.create({
     color: '#475569',
     fontSize: 11,
     fontWeight: 'bold',
+  },
+  orderItemIconContainer: {
+    width: 36,
+    height: 36,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

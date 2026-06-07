@@ -10,8 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from '../components/AppHeader';
 import { useAppStore } from '../store/useAppStore';
-
-const API_BASE = 'http://localhost:3000/api';
+import { api } from '../services/api';
 
 interface Prediction {
   id: number;
@@ -35,9 +34,9 @@ const getRiskColor = (prob: number) => {
 };
 
 const getRiskLabel = (prob: number) => {
-  if (prob >= 0.75) return 'Alto';
-  if (prob >= 0.5) return 'Medio';
-  return 'Bajo';
+  if (prob >= 0.75) return 'Alta';
+  if (prob >= 0.5) return 'Media';
+  return 'Baja';
 };
 
 export const PredictionsScreen: React.FC = () => {
@@ -61,12 +60,9 @@ export const PredictionsScreen: React.FC = () => {
 
       for (const pedidoId of pedidoIds) {
         try {
-          const res = await fetch(`${API_BASE}/ai/predict/${pedidoId}`);
-          if (res.ok) {
-            const data = await res.json();
-            results.push(...(data.predicciones || []));
-            recs[pedidoId] = data.recomendaciones || [];
-          }
+          const data = await api.get<{ predicciones?: Prediction[]; recomendaciones?: Recommendation[] }>(`/ai/predict/${pedidoId}`);
+          results.push(...(data.predicciones || []));
+          recs[pedidoId] = data.recomendaciones || [];
         } catch {}
       }
 
@@ -74,10 +70,7 @@ export const PredictionsScreen: React.FC = () => {
       for (const sub of substitutions) {
         if (sub.missingProductCode && !recs[sub.missingProductCode]) {
           try {
-            const res = await fetch(`${API_BASE}/ai/recommendations/${sub.missingProductCode}`);
-            if (res.ok) {
-              recs[sub.missingProductCode] = await res.json();
-            }
+            recs[sub.missingProductCode] = await api.get<Recommendation[]>(`/ai/recommendations/${sub.missingProductCode}`);
           } catch {}
         }
       }
@@ -85,13 +78,7 @@ export const PredictionsScreen: React.FC = () => {
       setPredictions(results);
       setRecommendations(recs);
     } catch (e) {
-      setError('No se pudo conectar al servidor. Mostrando datos de ejemplo.');
-      // Fallback mock
-      setPredictions([
-        { id: 1, id_pedido: 98234, probabilidad_sustitucion: 0.875, producto_recomendado: 'Fanta Naranja 500ml', probabilidad_aceptacion: 0.82, motivo: 'Frecuencia histórica: 87.5% de sustituciones de PRD-105 fueron a Fanta Naranja.', fecha: new Date().toISOString().split('T')[0] },
-        { id: 2, id_pedido: 98234, probabilidad_sustitucion: 0.625, producto_recomendado: 'Sprite Limón 500ml', probabilidad_aceptacion: 0.71, motivo: 'Frecuencia histórica: 62.5%. Tasa de aceptación: 71%', fecha: new Date().toISOString().split('T')[0] },
-        { id: 3, id_pedido: 98235, probabilidad_sustitucion: 0.55, producto_recomendado: 'Ciel Purificada 1L', probabilidad_aceptacion: 0.60, motivo: 'Sustitución frecuente por disponibilidad estacional.', fecha: new Date().toISOString().split('T')[0] },
-      ]);
+      setError('No se pudo conectar al servidor.');
     } finally {
       setLoading(false);
     }
@@ -107,19 +94,19 @@ export const PredictionsScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Predicciones IA" rightIcon="refresh-outline" onRightPress={fetchPredictions} />
+      <AppHeader title="Análisis de Sustituciones" rightIcon="refresh-outline" onRightPress={fetchPredictions} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Banner modelo */}
         <View style={styles.modelBanner}>
           <View style={styles.modelIconWrap}>
-            <Ionicons name="hardware-chip-outline" size={22} color="#FFF" />
+            <Ionicons name="bar-chart-outline" size={22} color="#FFF" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.modelTitle}>Motor Predictivo Tuali</Text>
-            <Text style={styles.modelSub}>Basado en frecuencia histórica de sustituciones</Text>
+            <Text style={styles.modelTitle}>Análisis de Datos Históricos</Text>
+            <Text style={styles.modelSub}>Basado en frecuencia de sustitución registrada</Text>
           </View>
-          <TouchableOpacity onPress={fetchPredictions} style={styles.refreshBtn} accessibilityLabel="Actualizar predicciones">
+          <TouchableOpacity onPress={fetchPredictions} style={styles.refreshBtn} accessibilityLabel="Actualizar análisis">
             <Ionicons name="refresh-outline" size={18} color="#E71832" />
           </TouchableOpacity>
         </View>
@@ -127,7 +114,7 @@ export const PredictionsScreen: React.FC = () => {
         {loading && (
           <View style={styles.loadingBox}>
             <ActivityIndicator color="#E71832" size="large" />
-            <Text style={styles.loadingText}>Calculando predicciones...</Text>
+            <Text style={styles.loadingText}>Procesando análisis de datos...</Text>
           </View>
         )}
 
@@ -141,9 +128,9 @@ export const PredictionsScreen: React.FC = () => {
         {!loading && predictions.length === 0 && !error && (
           <View style={styles.emptyBox}>
             <Ionicons name="analytics-outline" size={48} color="#DDD" />
-            <Text style={styles.emptyText}>No hay predicciones disponibles</Text>
+            <Text style={styles.emptyText}>No hay análisis de sustituciones disponible</Text>
             <TouchableOpacity style={styles.emptyBtn} onPress={fetchPredictions}>
-              <Text style={styles.emptyBtnText}>Generar predicciones</Text>
+              <Text style={styles.emptyBtnText}>Calcular frecuencias</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -160,7 +147,7 @@ export const PredictionsScreen: React.FC = () => {
                 <View style={[styles.riskDot, { backgroundColor: color }]} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pedidoTitle}>Pedido #{pedidoId}</Text>
-                  <Text style={styles.pedidoSub}>{preds.length} predicci{preds.length === 1 ? 'ón' : 'ones'} · Riesgo {getRiskLabel(avgProb)}</Text>
+                  <Text style={styles.pedidoSub}>{preds.length} sugerenci{preds.length === 1 ? 'a' : 'as'} · Frecuencia {getRiskLabel(avgProb)}</Text>
                 </View>
                 <View style={[styles.riskBadge, { backgroundColor: color + '18' }]}>
                   <Text style={[styles.riskBadgeText, { color }]}>{Math.round(avgProb * 100)}%</Text>
@@ -185,7 +172,7 @@ export const PredictionsScreen: React.FC = () => {
 
                     <View style={styles.probRow}>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.probLabel}>Prob. Sustitución</Text>
+                        <Text style={styles.probLabel}>Frecuencia Histórica</Text>
                         <View style={styles.probBar}>
                           <View style={[styles.probFill, { width: `${pred.probabilidad_sustitucion * 100}%` as any, backgroundColor: pColor }]} />
                         </View>
@@ -193,7 +180,7 @@ export const PredictionsScreen: React.FC = () => {
                       </View>
                       <View style={{ width: 16 }} />
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.probLabel}>Prob. Aceptación</Text>
+                        <Text style={styles.probLabel}>Tasa de Aceptación</Text>
                         <View style={styles.probBar}>
                           <View style={[styles.probFill, { width: `${pred.probabilidad_aceptacion * 100}%` as any, backgroundColor: '#1DB954' }]} />
                         </View>

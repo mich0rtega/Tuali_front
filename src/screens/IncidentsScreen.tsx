@@ -75,6 +75,8 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
         return 'close-circle-outline';
       case 'Devolución':
         return 'arrow-undo-outline';
+      default:
+        return 'alert-circle-outline';
     }
   };
 
@@ -88,6 +90,8 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
         return '#E71832'; // Rojo
       case 'Devolución':
         return '#666666'; // Gris
+      default:
+        return '#666666';
     }
   };
 
@@ -179,7 +183,7 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
               accessibilityLabel="Incidente: Devolución"
             >
               <Ionicons name="arrow-undo" size={28} color="#666666" />
-              <Text style={styles.typeCardText}>Devolución</Text>
+              <Text style={styles.typeCardText}>Devolución (Sust. rechazada)</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -188,6 +192,9 @@ export const IncidentsScreen: React.FC<IncidentsScreenProps> = ({ navigation }) 
         {selectedType && (
           <View style={styles.formContainer}>
             <Text style={styles.formTitle}>Detalles del Reporte: {selectedType}</Text>
+            {selectedType === 'Devolución' && (
+              <Text style={styles.formTip}>* Registrar devolución de productos debido a que el cliente no aceptó la propuesta de sustitución.</Text>
+            )}
 
             {/* Selector de Pedido */}
             <View style={styles.formGroup}>
@@ -405,6 +412,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#723926',
     marginBottom: 14,
+  },
+  formTip: {
+    fontSize: 11,
+    color: '#666666',
+    fontStyle: 'italic',
+    marginBottom: 12,
+    marginTop: -8,
   },
   formGroup: {
     marginBottom: 14,

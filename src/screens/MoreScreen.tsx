@@ -36,7 +36,7 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({ navigation }) => {
           </View>
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>{user.name || 'Carlos Mendoza'}</Text>
-            <Text style={styles.profileId}>Repartidor · ID {user.employeeId || 'ARC-38920'}</Text>
+            <Text style={styles.profileId}>Repartidor · ID {user.employeeId || 'ARC-12345'}</Text>
           </View>
           <View style={styles.activeBadge}>
             <View style={styles.activeDot} />
@@ -78,12 +78,12 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({ navigation }) => {
 
           <View style={styles.separator} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Predicciones')} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Ver predicciones de IA">
+          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Predicciones')} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Ver análisis de sustituciones">
             <View style={styles.menuItemLeft}>
               <View style={[styles.menuIconBg, { backgroundColor: '#FFF9E6' }]}>
-                <Ionicons name="hardware-chip-outline" size={20} color="#F5A623" />
+                <Ionicons name="bar-chart-outline" size={20} color="#F5A623" />
               </View>
-              <Text style={styles.menuItemText}>Predicciones IA</Text>
+              <Text style={styles.menuItemText}>Análisis de Sustituciones</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#CCCCCC" />
           </TouchableOpacity>

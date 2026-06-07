@@ -22,7 +22,7 @@ const FAQS: FAQ[] = [
   { id: 'f2', question: '¿Qué hago si el cliente está cerrado?', answer: 'Abre el módulo "Más" y selecciona "Reportar Incidente". Elige la opción "Cliente Cerrado", adjunta una foto del local y confirma el reporte.' },
   { id: 'f3', question: '¿Cómo actualizo el inventario del camión?', answer: 'Ve a "Inventario", toca cualquier producto para editar el stock actual. También puedes agregar nuevos productos con el botón "+" en la esquina superior.' },
   { id: 'f4', question: '¿Qué significa el semáforo de colores?', answer: 'Verde: stock normal (mayor al mínimo x1.5). Amarillo: stock bajo (entre el mínimo y el mínimo x1.5). Rojo: stock crítico (por debajo del mínimo).' },
-  { id: 'f5', question: '¿Cómo veo las predicciones de la IA?', answer: 'En el menú "Más", accede a "Predicciones IA". El sistema calcula automáticamente qué productos tienen mayor probabilidad de necesitar sustitución en los pedidos activos.' },
+  { id: 'f5', question: '¿Cómo veo el análisis de sustitución?', answer: 'En el menú "Más", accede a "Análisis de Sustituciones". El sistema muestra la frecuencia histórica de sustituciones para cada producto en los pedidos activos.' },
   { id: 'f6', question: '¿Cómo reporto un producto dañado?', answer: 'En "Más" > "Reportar Incidente", selecciona "Producto Dañado". Toma foto de evidencia, indica el pedido afectado y envía el reporte.' },
 ];
 

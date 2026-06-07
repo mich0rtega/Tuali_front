@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { api, setAuthToken, ApiError } from '../services/api';
 
 export interface User {
   employeeId: string;
@@ -15,6 +16,8 @@ export interface Product {
   stockActual: number;
   stockMinimo: number;
   categoryIcon: string;
+  cargaId?: string;
+  fecha?: string;
 }
 
 export interface Alternative {
@@ -29,7 +32,7 @@ export interface Substitution {
   missingProductCode: string;
   orderNumber: string;
   clientName: string;
-  status: 'pending' | 'applied' | 'notified';
+  status: 'pending' | 'notified' | 'applied' | 'rejected';
   alternatives: Alternative[];
 }
 
@@ -45,12 +48,12 @@ export interface RouteStop {
 
 export interface Incident {
   id: string;
-  type: 'Cliente Cerrado' | 'Producto Dañado' | 'Rechazo de Sustitución' | 'Devolución';
+  type: string;
   orderNumber: string;
   comment: string;
   photoUri: string | null;
   date: string;
-  status: 'Pendiente' | 'Resuelto' | 'En Proceso';
+  status: 'Pendiente' | 'En Proceso' | 'Resuelto';
 }
 
 export interface AIAlert {
@@ -60,14 +63,16 @@ export interface AIAlert {
   severity: 'high' | 'medium' | 'low';
 }
 
-interface AppState {
-  user: User;
+export interface AppState {
+  user: { employeeId: string; name: string; route: string; truckNumber: string; isLoggedIn: boolean };
   inventory: Product[];
   substitutions: Substitution[];
   routeStops: RouteStop[];
   incidents: Incident[];
   aiAlerts: AIAlert[];
-  login: (employeeId: string, name: string) => void;
+  isLoading: boolean;
+  error: string | null;
+  login: (employeeId: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   applySubstitution: (subId: string, altId: string) => void;
   notifyClient: (subId: string) => void;
@@ -79,65 +84,252 @@ interface AppState {
   addProduct: (product: Product) => void;
   updateProduct: (product: Product) => void;
   deleteProduct: (id: string) => void;
+  _loadAppData: (repartidorId: number) => Promise<void>;
 }
 
-const initialInventory: Product[] = [
-  { id: 'PRD-101', name: 'Coca-Cola Original 500ml', category: 'Refrescos', stockActual: 120, stockMinimo: 80, categoryIcon: 'wine-outline' },
-  { id: 'PRD-102', name: 'Coca-Cola Sin Azúcar 600ml', category: 'Refrescos', stockActual: 45, stockMinimo: 40, categoryIcon: 'wine-outline' },
-  { id: 'PRD-103', name: 'Fanta Naranja 500ml', category: 'Refrescos', stockActual: 15, stockMinimo: 25, categoryIcon: 'wine-outline' },
-  { id: 'PRD-104', name: 'Sprite Limón 500ml', category: 'Refrescos', stockActual: 90, stockMinimo: 50, categoryIcon: 'wine-outline' },
-  { id: 'PRD-201', name: 'Ciel Purificada 1L', category: 'Agua', stockActual: 75, stockMinimo: 60, categoryIcon: 'water-outline' },
-  { id: 'PRD-202', name: 'Ciel Mineralizada 600ml', category: 'Agua', stockActual: 10, stockMinimo: 20, categoryIcon: 'water-outline' },
-  { id: 'PRD-301', name: 'Papas Sabritas Sal 50g', category: 'Snacks', stockActual: 70, stockMinimo: 30, categoryIcon: 'nutrition-outline' },
-  { id: 'PRD-302', name: 'Rufles Queso 50g', category: 'Snacks', stockActual: 20, stockMinimo: 25, categoryIcon: 'nutrition-outline' },
-];
+// ─── Mapeo de datos del backend (Tuali_Driver) a las formas que usa el front ──
 
-const initialSubstitutions: Substitution[] = [
-  { id: 'SUB-001', missingProduct: 'Coca-Cola Light 600ml', missingProductCode: 'PRD-105', orderNumber: '98234', clientName: 'Miscelánea La Esperanza', status: 'pending', alternatives: [{ id: 'alt-1', name: 'Coca-Cola Sin Azúcar 600ml', score: 91 }, { id: 'alt-2', name: 'Sprite Limón 600ml', score: 78 }] },
-  { id: 'SUB-002', missingProduct: 'Fanta Uva 600ml', missingProductCode: 'PRD-106', orderNumber: '98235', clientName: 'Tienda Don Roberto', status: 'pending', alternatives: [{ id: 'alt-3', name: 'Fanta Naranja 500ml', score: 85 }, { id: 'alt-4', name: 'Manzanita Sol 600ml', score: 72 }] },
-  { id: 'SUB-003', missingProduct: 'Powerade Azul 600ml', missingProductCode: 'PRD-107', orderNumber: '98236', clientName: 'Oxxo Constitución', status: 'applied', alternatives: [{ id: 'alt-5', name: 'Powerade Naranja 600ml', score: 95 }] },
-];
+const ESTADO_SUSTITUCION_TO_STATUS: Record<string, Substitution['status']> = {
+  pendiente: 'pending',
+  notificada: 'notified',
+  aplicada: 'applied',
+  rechazada: 'rejected',
+};
 
-const initialRouteStops: RouteStop[] = [
-  { id: 1, clientName: 'Oxxo Constitución', address: 'Av. Constitución #120, Centro', status: 'Entregado', productCount: 4, hasActiveSubstitution: false, orderNumber: '98230' },
-  { id: 2, clientName: 'Miscelánea La Esperanza', address: 'Calle Juárez #45, Obispado', status: 'En camino', productCount: 3, hasActiveSubstitution: true, orderNumber: '98234' },
-  { id: 3, clientName: 'Tienda Don Roberto', address: 'Av. Morones Prieto #890', status: 'Pendiente', productCount: 5, hasActiveSubstitution: true, orderNumber: '98235' },
-  { id: 4, clientName: 'Farmacia del Ahorro #7', address: 'Blvd. Manuel Gómez #230', status: 'Urgente', productCount: 2, hasActiveSubstitution: false, orderNumber: '98236' },
-  { id: 5, clientName: 'FEMSA Sucursal Centro', address: 'Calle Hidalgo #890', status: 'Pendiente', productCount: 6, hasActiveSubstitution: false, orderNumber: '98237' },
-];
+const inferCategory = (nombre: string): string => {
+  const n = nombre.toLowerCase();
+  if (/agua|ciel|topo chico|dasani/.test(n)) return 'Agua';
+  if (/papas|sabritas|rufles|snack|galleta|botana/.test(n)) return 'Snacks';
+  if (/leche|yogurt|lácte/.test(n)) return 'Lácteos';
+  return 'Refrescos';
+};
 
-const initialIncidents: Incident[] = [
-  { id: 'INC-001', type: 'Cliente Cerrado', orderNumber: '98219', comment: 'El local estaba cerrado con llave.', photoUri: null, date: '2025-01-14', status: 'Pendiente' },
-  { id: 'INC-002', type: 'Producto Dañado', orderNumber: '98215', comment: 'Botella de Coca-Cola 2L golpeada.', photoUri: null, date: '2025-01-13', status: 'En Proceso' },
-];
+const CATEGORY_ICON: Record<string, string> = {
+  Agua: 'water-outline',
+  Snacks: 'nutrition-outline',
+  Lácteos: 'pint-outline',
+  Refrescos: 'wine-outline',
+};
 
-const initialAIAlerts: AIAlert[] = [
-  { id: 'ai-1', title: 'Fanta Naranja: stock crítico', description: '15 unidades disponibles vs 35 pedidos activos. Riesgo de agotamiento alto.', severity: 'high' },
-  { id: 'ai-2', title: 'Desvío inteligente sugerido', description: 'Tráfico detectado en Av. Morones. Ruta alternativa reduce 12 minutos.', severity: 'medium' },
-  { id: 'ai-3', title: 'Ciel Mineralizada: nivel bajo', description: '10 unidades disponibles. Stock mínimo: 20. Considera reabasto.', severity: 'medium' },
-];
+const mapProduct = (item: any): Product => {
+  const category = inferCategory(item.nombre_producto);
+  return {
+    id: String(item.id),
+    name: item.nombre_producto,
+    category,
+    stockActual: item.cantidad_actual,
+    stockMinimo: item.stock_minimo,
+    categoryIcon: CATEGORY_ICON[category] || 'cube-outline',
+  };
+};
 
-export const useAppStore = create<AppState>((set) => ({
+const mapSustitucion = (item: any, clientesByCustomerId: Map<string, any>, ordenesByPedido: Map<number, any>): Substitution => {
+  const orden = ordenesByPedido.get(item.id_pedido);
+  const cliente = orden ? clientesByCustomerId.get(orden.customer_id) : undefined;
+  return {
+    id: String(item.id),
+    missingProduct: item.producto_original,
+    missingProductCode: item.sku_original,
+    orderNumber: String(item.id_pedido),
+    clientName: cliente?.nombre_negocio || `Pedido #${item.id_pedido}`,
+    status: ESTADO_SUSTITUCION_TO_STATUS[item.estado] || 'pending',
+    alternatives: [
+      { id: `alt-${item.id}`, name: item.producto_sustituto, score: item.aceptado ? 92 : 80 },
+    ],
+  };
+};
+
+const mapRouteStop = (orden: any, clientesByCustomerId: Map<string, any>, sustituciones: any[]): RouteStop => {
+  const cliente = clientesByCustomerId.get(orden.customer_id);
+  return {
+    id: orden.id_pedido,
+    clientName: cliente?.nombre_negocio || `Cliente ${orden.customer_id}`,
+    address: cliente?.direccion || 'Dirección no disponible',
+    status: (orden.status_final as RouteStop['status']) || 'Pendiente',
+    productCount: 2 + (orden.id_pedido % 5),
+    hasActiveSubstitution: sustituciones.some((s) => s.id_pedido === orden.id_pedido && s.estado !== 'rechazada'),
+    orderNumber: String(orden.id_pedido),
+  };
+};
+
+const mapIncident = (item: any): Incident => ({
+  id: String(item.id),
+  type: item.tipo,
+  orderNumber: item.id_pedido != null ? String(item.id_pedido) : '',
+  comment: item.descripcion,
+  photoUri: item.evidencia,
+  date: (item.fecha || '').split('T')[0],
+  status: (item.estado as Incident['status']) || 'Pendiente',
+});
+
+const mapAlertsFromStockBajo = (items: any[]): AIAlert[] =>
+  items.map((it, idx) => ({
+    id: `stock-${idx}`,
+    title: `${it.nombre_producto}: stock bajo`,
+    description: `${it.cantidad_actual} unidades disponibles vs ${it.stock_minimo} de mínimo. Riesgo de agotamiento.`,
+    severity: it.cantidad_actual <= it.stock_minimo / 2 ? 'high' : 'medium',
+  }));
+
+// ─── Store ────────────────────────────────────────────────────────────────────
+
+export const useAppStore = create<AppState>((set, get) => ({
   user: { employeeId: '', name: '', route: 'MTY-Norte', truckNumber: 'AC-4829', isLoggedIn: false },
-  inventory: initialInventory,
-  substitutions: initialSubstitutions,
-  routeStops: initialRouteStops,
-  incidents: initialIncidents,
-  aiAlerts: initialAIAlerts,
+  inventory: [],
+  substitutions: [],
+  routeStops: [],
+  incidents: [],
+  aiAlerts: [],
+  isLoading: false,
+  error: null,
 
-  login: (employeeId, name) => set((state) => ({ user: { ...state.user, employeeId, name, isLoggedIn: true } })),
-  logout: () => set((state) => ({ user: { ...state.user, isLoggedIn: false, employeeId: '', name: '' } })),
-  applySubstitution: (subId, altId) => set((state) => ({ substitutions: state.substitutions.map((s) => s.id === subId ? { ...s, status: 'applied' } : s) })),
-  notifyClient: (subId) => set((state) => ({ substitutions: state.substitutions.map((s) => s.id === subId ? { ...s, status: 'notified' } : s) })),
-  reportIncident: (incident) => set((state) => ({ incidents: [{ ...incident, id: `INC-${Date.now()}`, date: new Date().toISOString().split('T')[0], status: 'Pendiente' }, ...state.incidents] })),
-  resolveIncident: (id) => set((state) => ({ incidents: state.incidents.map((i) => i.id === id ? { ...i, status: 'Resuelto' } : i) })),
-  deleteIncident: (id) => set((state) => ({ incidents: state.incidents.filter((i) => i.id !== id) })),
-  toggleStopStatus: (stopId) => set((state) => {
+  login: async (employeeId, password) => {
+    set({ isLoading: true, error: null });
+    try {
+      const res = await api.post<{ token: string; user: any }>('/auth/login', {
+        empleado_id: employeeId,
+        password,
+      });
+      setAuthToken(res.token);
+      set((state) => ({
+        user: { ...state.user, employeeId: res.user.empleado_id, name: res.user.nombre, isLoggedIn: true },
+      }));
+      await get()._loadAppData(res.user.id);
+      set({ isLoading: false });
+      return { ok: true };
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'No se pudo conectar con el servidor.';
+      set({ isLoading: false, error: message });
+      return { ok: false, error: message };
+    }
+  },
+
+  logout: () => {
+    setAuthToken(null);
+    set({
+      user: { employeeId: '', name: '', route: 'MTY-Norte', truckNumber: 'AC-4829', isLoggedIn: false },
+      inventory: [],
+      substitutions: [],
+      routeStops: [],
+      incidents: [],
+      aiAlerts: [],
+    });
+  },
+
+  // Carga toda la información necesaria tras iniciar sesión: ruta del día,
+  // pedidos, clientes, inventario, sustituciones, incidentes y alertas.
+  _loadAppData: async (repartidorId) => {
+    try {
+      const [rutas, inventarioRes, sustitucionesRaw, incidentesRes, clientesRes, dashboard] = await Promise.all([
+        api.get<any[]>(`/rutas/repartidor/${repartidorId}`),
+        api.get<{ data: any[] }>('/inventario'),
+        api.get<any[]>('/sustituciones'),
+        api.get<{ data: any[] }>('/incidentes'),
+        api.get<{ data: any[] }>('/clientes'),
+        api.get<any>(`/dashboard/${repartidorId}`).catch(() => null),
+      ]);
+
+      const clientesByCustomerId = new Map<string, any>(clientesRes.data.map((c) => [c.customer_id, c]));
+
+      const hoy = new Date().toISOString().split('T')[0];
+      const ruta = rutas.find((r) => r.fecha === hoy) || rutas[0];
+
+      const ordenes = ruta ? await api.get<any[]>(`/ordenes/ruta/${ruta.id}`) : [];
+      const ordenesByPedido = new Map<number, any>(ordenes.map((o) => [o.id_pedido, o]));
+
+      set({
+        inventory: inventarioRes.data.map(mapProduct),
+        substitutions: sustitucionesRaw.map((s) => mapSustitucion(s, clientesByCustomerId, ordenesByPedido)),
+        routeStops: ordenes.map((o) => mapRouteStop(o, clientesByCustomerId, sustitucionesRaw)),
+        incidents: incidentesRes.data.map(mapIncident),
+        aiAlerts: dashboard?.stock_bajo ? mapAlertsFromStockBajo(dashboard.stock_bajo) : [],
+        user: ruta ? { ...get().user, route: `Ruta #${ruta.id}` } : get().user,
+      });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'No se pudieron cargar los datos del servidor.';
+      set({ error: message });
+    }
+  },
+
+  applySubstitution: (subId, _altId) => {
+    set((state) => ({ substitutions: state.substitutions.map((s) => s.id === subId ? { ...s, status: 'applied' } : s) }));
+    api.put(`/sustituciones/${subId}`, { estado: 'aplicada', aceptado: true }).catch(() => {});
+  },
+
+  notifyClient: (subId) => {
+    set((state) => ({ substitutions: state.substitutions.map((s) => s.id === subId ? { ...s, status: 'notified' } : s) }));
+    api.put(`/sustituciones/${subId}`, { estado: 'notificada' }).catch(() => {});
+  },
+
+  reportIncident: (incident) => {
+    const idPedido = incident.orderNumber ? parseInt(incident.orderNumber, 10) : null;
+    api
+      .post<{ data: any }>('/incidentes', {
+        id_pedido: Number.isFinite(idPedido) ? idPedido : null,
+        tipo: incident.type,
+        descripcion: incident.comment,
+        evidencia: incident.photoUri || null,
+      })
+      .then((res) => {
+        set((state) => ({ incidents: [mapIncident(res.data), ...state.incidents] }));
+      })
+      .catch(() => {
+        set((state) => ({
+          incidents: [{ ...incident, id: `INC-${Date.now()}`, date: new Date().toISOString().split('T')[0], status: 'Pendiente' }, ...state.incidents],
+        }));
+      });
+  },
+
+  resolveIncident: (id) => {
+    set((state) => ({ incidents: state.incidents.map((i) => i.id === id ? { ...i, status: 'Resuelto' } : i) }));
+    api.put(`/incidentes/${id}`, { estado: 'Resuelto' }).catch(() => {});
+  },
+
+  deleteIncident: (id) => {
+    set((state) => ({ incidents: state.incidents.filter((i) => i.id !== id) }));
+    api.delete(`/incidentes/${id}`).catch(() => {});
+  },
+
+  toggleStopStatus: (stopId) => {
     const order: RouteStop['status'][] = ['Pendiente', 'En camino', 'Entregado'];
-    return { routeStops: state.routeStops.map((s) => s.id === stopId ? { ...s, status: order[(order.indexOf(s.status) + 1) % order.length] } : s) };
-  }),
-  setStopStatus: (stopId, status) => set((state) => ({ routeStops: state.routeStops.map((s) => s.id === stopId ? { ...s, status } : s) })),
-  addProduct: (product) => set((state) => ({ inventory: [...state.inventory, product] })),
-  updateProduct: (product) => set((state) => ({ inventory: state.inventory.map((p) => p.id === product.id ? product : p) })),
-  deleteProduct: (id) => set((state) => ({ inventory: state.inventory.filter((p) => p.id !== id) })),
+    const stop = get().routeStops.find((s) => s.id === stopId);
+    if (!stop) return;
+    const nextStatus = order[(order.indexOf(stop.status) + 1) % order.length];
+    get().setStopStatus(stopId, nextStatus);
+  },
+
+  setStopStatus: (stopId, status) => {
+    set((state) => ({ routeStops: state.routeStops.map((s) => s.id === stopId ? { ...s, status } : s) }));
+    api.put(`/ordenes/${stopId}/status`, { status_final: status }).catch(() => {});
+  },
+
+  addProduct: (product) => {
+    set((state) => ({ inventory: [...state.inventory, product] }));
+    api
+      .post<{ data: any }>('/inventario', {
+        sku: product.id,
+        nombre_producto: product.name,
+        cantidad_actual: product.stockActual,
+        stock_minimo: product.stockMinimo,
+      })
+      .then((res) => {
+        set((state) => ({ inventory: state.inventory.map((p) => p.id === product.id ? mapProduct(res.data) : p) }));
+      })
+      .catch(() => {});
+  },
+
+  updateProduct: (product) => {
+    set((state) => ({ inventory: state.inventory.map((p) => p.id === product.id ? product : p) }));
+    api
+      .put(`/inventario/${product.id}`, {
+        nombre_producto: product.name,
+        cantidad_actual: product.stockActual,
+        stock_minimo: product.stockMinimo,
+      })
+      .catch(() => {});
+  },
+
+  deleteProduct: (id) => {
+    set((state) => ({ inventory: state.inventory.filter((p) => p.id !== id) }));
+    api.delete(`/inventario/${id}`).catch(() => {});
+  },
 }));
